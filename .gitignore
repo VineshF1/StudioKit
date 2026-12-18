@@ -43,6 +43,7 @@ yarn-error.log*
 
 # local agent notes
 /.hermes/
+/AGENTS.md
 
 # typescript
 *.tsbuildinfo
