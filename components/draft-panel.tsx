@@ -2,6 +2,7 @@
 
 import { CONTENT_TYPE_LABELS, TONE_META } from "@/lib/constants";
 import { formatClock, formatCopyAll, splitParagraphs } from "@/lib/client/format";
+import { isBriefStale } from "@/lib/client/content-state";
 import { SAMPLE_BRIEFS, type SampleBrief } from "@/lib/client/samples";
 import type { BriefInput, IdeaResult } from "@/lib/types";
 import {
@@ -29,6 +30,8 @@ interface DraftPanelProps {
   status: DraftStatus;
   result: IdeaResult | null;
   meta: DraftMeta | null;
+  /** The brief currently in the form, used to flag results generated from an older brief. */
+  currentBrief?: BriefInput;
   error: DraftErrorState | null;
   copiedKey: string | null;
   failedKey: string | null;
@@ -197,6 +200,7 @@ export function DraftPanel({
   status,
   result,
   meta,
+  currentBrief,
   error,
   copiedKey,
   failedKey,
@@ -280,9 +284,19 @@ export function DraftPanel({
             <div className="tnum flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-[1.55] text-muted">
               <span>{CONTENT_TYPE_LABELS[meta.brief.contentType]}</span>
               <span aria-hidden="true">·</span>
+              <span className="max-w-[36ch] min-w-0 truncate" title={meta.brief.topic}>
+                {meta.brief.topic}
+              </span>
+              <span aria-hidden="true">·</span>
               <span>{TONE_META[meta.brief.tone].label}</span>
               <span aria-hidden="true">·</span>
               <span>{formatClock(meta.createdAt)}</span>
+              {currentBrief && isBriefStale(currentBrief, meta.brief) ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-medium text-ink">Brief changed</span>
+                </>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

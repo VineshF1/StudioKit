@@ -102,7 +102,7 @@ Rules:
 
 **Loading state:** static skeleton blocks in the six-radius system matching the real structure (meta, actions, titles, description, hashtags). Screen-reader text announces the wait.
 
-**Success state:** meta line (Song/Film, tone, time), Copy all and Regenerate buttons. Three sections: Titles (rows with character count and copy icon), Description (copy button and 65ch prose), Hashtags (copy all button and copy-on-click chips). No section numbering.
+**Success state:** meta line (Song/Film, generation topic, tone, time, plus a "Brief changed" marker when the form no longer matches the brief the draft was made from), Copy all and Regenerate buttons. Regenerate re-runs the same brief only while the form still matches it; after an edit it generates fresh from the current brief. Three sections: Titles (rows with character count and copy icon), Description (copy button and 65ch prose), Hashtags (copy all button and copy-on-click chips). No section numbering.
 
 **Error state:** danger-bordered box with alert icon, 24px heading, 17px message, and Retry. A failed regeneration keeps the previous draft visible with an inline alert.
 

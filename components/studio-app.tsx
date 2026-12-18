@@ -1,9 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BriefInput, GenerateSuccessBody, IdeaResult, ApiErrorBody } from "@/lib/types";
 import type { BriefDraftErrors } from "@/lib/validation";
 import { validateBriefDraft } from "@/lib/validation";
+import {
+  briefFor,
+  buildGeneratePayload,
+  createRequestGuard,
+  isBriefStale,
+  EMPTY_CONTENT_FORM_STATE,
+  withBriefForType,
+  withBriefPatch,
+  type ContentFormState,
+} from "@/lib/client/content-state";
 import { SAMPLE_BRIEFS, type SampleBrief } from "@/lib/client/samples";
 import type { HistoryEntry } from "@/lib/client/history";
 import { useCopyFeedback } from "@/lib/client/use-copy";
@@ -15,17 +25,11 @@ import { HistorySheet } from "./history-sheet";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
-const EMPTY_BRIEF: BriefInput = {
-  contentType: "song",
-  topic: "",
-  context: "",
-  tone: "cinematic",
-};
-
 const FALLBACK_ERROR = "Something went wrong while writing the draft. Try again in a moment.";
 
 export function StudioApp() {
-  const [brief, setBrief] = useState<BriefInput>(EMPTY_BRIEF);
+  const [formState, setFormState] = useState<ContentFormState>(EMPTY_CONTENT_FORM_STATE);
+  const brief = useMemo(() => briefFor(formState), [formState]);
   const [errors, setErrors] = useState<BriefDraftErrors>({});
   const [status, setStatus] = useState<DraftStatus>("idle");
   const [result, setResult] = useState<IdeaResult | null>(null);
@@ -39,8 +43,9 @@ export function StudioApp() {
   const generateRef = useRef<HTMLButtonElement>(null);
   const workspaceRef = useRef<HTMLElement>(null);
   const historyButtonRef = useRef<HTMLButtonElement>(null);
+  const draftRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const requestSeq = useRef(0);
+  const [requestGuard] = useState(createRequestGuard);
   const inFlightRef = useRef(false);
 
   const { copiedKey, failedKey, copy } = useCopyFeedback();
@@ -62,20 +67,46 @@ export function StudioApp() {
     }
   }, []);
 
-  const handleChange = useCallback((patch: Partial<BriefInput>) => {
-    setBrief((prev) => ({ ...prev, ...patch }));
-    setErrors((prev) => {
-      const keys = Object.keys(patch) as Array<keyof BriefDraftErrors>;
-      if (!keys.some((key) => prev[key])) return prev;
-      const next = { ...prev };
-      for (const key of keys) delete next[key];
-      return next;
-    });
-  }, []);
+  /** Aborts any in-flight request and makes its late response stale. */
+  const cancelInFlight = useCallback(() => {
+    abortRef.current?.abort();
+    requestGuard.invalidate();
+    inFlightRef.current = false;
+  }, [requestGuard]);
+
+  const handleChange = useCallback(
+    (patch: Partial<BriefInput>) => {
+      const switchingType = patch.contentType !== undefined && patch.contentType !== formState.activeType;
+      if (switchingType) {
+        // The other type starts from its own saved inputs; any result or request
+        // belonging to the previous type must not carry over or land afterwards.
+        cancelInFlight();
+        setResult(null);
+        setMeta(null);
+        setError(null);
+        setStatus("idle");
+        setErrors({});
+      }
+      setFormState((prev) => withBriefPatch(prev, patch));
+      if (switchingType) return;
+      setErrors((prev) => {
+        const keys = Object.keys(patch) as Array<keyof BriefDraftErrors>;
+        if (!keys.some((key) => prev[key])) return prev;
+        const next = { ...prev };
+        for (const key of keys) delete next[key];
+        return next;
+      });
+    },
+    [cancelInFlight, formState.activeType],
+  );
 
   const runGeneration = useCallback(
     async (source: "fresh" | "regenerate") => {
-      const isRegen = source === "regenerate" && meta !== null && result !== null;
+      const isRegen =
+        source === "regenerate" &&
+        meta !== null &&
+        result !== null &&
+        !isBriefStale(brief, meta.brief);
       const baseBrief = isRegen && meta ? meta.brief : brief;
       const previousTitles = isRegen && result ? result.titles : undefined;
 
@@ -101,8 +132,7 @@ export function StudioApp() {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-      const seq = requestSeq.current + 1;
-      requestSeq.current = seq;
+      const seq = requestGuard.begin();
 
       setErrors({});
       setError(null);
@@ -110,16 +140,17 @@ export function StudioApp() {
       if (!isRegen) {
         setResult(null);
         setMeta(null);
+        // Bring the start of the generation section into view instead of leaving
+        // the user scrolled to the bottom of the brief form.
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        draftRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
       }
 
       try {
         const response = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...usedBrief,
-            ...(previousTitles && previousTitles.length > 0 ? { previousTitles } : {}),
-          }),
+          body: JSON.stringify(buildGeneratePayload(usedBrief, previousTitles)),
           signal: controller.signal,
         });
 
@@ -129,7 +160,7 @@ export function StudioApp() {
         } catch {
           payload = null;
         }
-        if (seq !== requestSeq.current) return;
+        if (!requestGuard.isCurrent(seq)) return;
 
         if (!response.ok) {
           const body = (payload as ApiErrorBody | null)?.error;
@@ -182,7 +213,7 @@ export function StudioApp() {
           `Draft ready: ${nextResult.titles.length} titles, one description, ${nextResult.hashtags.length} hashtags.`,
         );
       } catch (thrown) {
-        if (seq !== requestSeq.current) return;
+        if (!requestGuard.isCurrent(seq)) return;
         if ((thrown as { name?: string } | null)?.name === "AbortError") return;
         setError({
           code: "network_error",
@@ -190,10 +221,11 @@ export function StudioApp() {
         });
         setStatus("error");
       } finally {
-        inFlightRef.current = false;
+        // A superseded request must not clear the in-flight flag of a newer one.
+        if (requestGuard.isCurrent(seq)) inFlightRef.current = false;
       }
     },
-    [add, announce, brief, focusFirstError, meta, result],
+    [add, announce, brief, focusFirstError, meta, requestGuard, result],
   );
 
   const handleSubmit = useCallback(() => {
@@ -211,12 +243,17 @@ export function StudioApp() {
 
   const handleSample = useCallback(
     (sample: SampleBrief) => {
-      setBrief(sample.brief);
+      cancelInFlight();
+      setResult(null);
+      setMeta(null);
+      setError(null);
+      setStatus("idle");
+      setFormState((prev) => withBriefForType(prev, sample.brief));
       setErrors({});
       announce(`Sample brief loaded: ${sample.title}.`);
       generateRef.current?.focus();
     },
-    [announce],
+    [announce, cancelInFlight],
   );
 
   const handleHeroSample = useCallback(() => {
@@ -245,9 +282,8 @@ export function StudioApp() {
 
   const handleRestoreEntry = useCallback(
     (entry: HistoryEntry) => {
-      abortRef.current?.abort();
-      requestSeq.current += 1;
-      setBrief(entry.brief);
+      cancelInFlight();
+      setFormState((prev) => withBriefForType(prev, entry.brief));
       setErrors({});
       setResult(entry.result);
       setMeta({ brief: entry.brief, createdAt: entry.createdAt });
@@ -256,7 +292,7 @@ export function StudioApp() {
       setHistoryOpen(false);
       announce(`Restored draft: ${entry.brief.topic}.`);
     },
-    [announce],
+    [announce, cancelInFlight],
   );
 
   return (
@@ -307,11 +343,12 @@ export function StudioApp() {
                   generateRef={generateRef}
                 />
               </div>
-              <div className="sk-rise-2 min-w-0 lg:col-span-7">
+              <div ref={draftRef} className="sk-rise-2 min-w-0 scroll-mt-24 lg:col-span-7">
                 <DraftPanel
                   status={status}
                   result={result}
                   meta={meta}
+                  currentBrief={brief}
                   error={error}
                   copiedKey={copiedKey}
                   failedKey={failedKey}
