@@ -78,49 +78,43 @@ npm run typecheck  # tsc --noEmit
 npm test           # Vitest
 ```
 
-## Deploy to Vercel
-
-1. Push this repository to GitHub.
-2. In Vercel, **Add New → Project** and import the repository. The Next.js preset is detected automatically; no build settings need to change.
-3. Under **Environment Variables**, add `GEMINI_API_KEY`, `GROQ_API_KEY`, and/or `NVIDIA_API_KEY` for Production, Preview, and Development.
-4. Deploy. The `/api/generate` route runs on the Node.js runtime with a 60-second max duration.
-
-Or from the CLI:
-
-```bash
-npm i -g vercel
-vercel            # link and create a preview deployment
-vercel --prod     # promote to production
-vercel env add GEMINI_API_KEY production
-```
-
-Notes for serverless:
-
-- The rate limiter and response cache live in process memory, so each serverless instance keeps its own window. That is fine for a demo; a shared store (Upstash Redis, Vercel KV) is the upgrade path for real traffic.
-- Keys are read at request time on the server only. Do not prefix them with `NEXT_PUBLIC_`.
-
 ## Project structure
 
-```text
-app/
-  api/generate/route.ts   request validation, rate limit, cache, provider call
-  layout.tsx              fonts, metadata, viewport
-  page.tsx                landing page
-  privacy/, terms/        legal pages
-components/               hero, brief form, draft panel, history drawer, shell
-lib/
-  generate.ts             provider chain, repair, cooldown
-  providers/              Gemini and OpenAI-compatible adapters
-  output.ts               model output parsing and validation
-  validation.ts           request schema
-  rate-limit.ts           sliding-window limiter
-  response-cache.ts       short-lived duplicate cache
-  client/                 history store, copy hook, samples, formatting
-tests/                    89 unit and route tests
+```mermaid
+flowchart TD
+  subgraph app["app/"]
+    page["page.tsx — landing"]
+    layout["layout.tsx — fonts, metadata, viewport"]
+    api["api/generate/route.ts"]
+    legal["privacy/ · terms/"]
+  end
+
+  subgraph components["components/"]
+    shell["studio-app.tsx — state orchestration"]
+    panels["brief-panel · draft-panel · history-sheet"]
+    chrome["hero · site-header · site-footer"]
+  end
+
+  subgraph lib["lib/"]
+    guard["validation · rate-limit · response-cache"]
+    core["generate.ts — provider chain, repair, cooldown"]
+    providers["providers/ — Gemini, Groq, NVIDIA"]
+    client["client/ — history store, copy, samples"]
+  end
+
+  page --> shell
+  shell --> panels
+  shell --> client
+  panels -->|"POST brief"| api
+  api --> guard
+  guard --> core
+  core --> providers
+  providers -.->|"validated draft"| api
+  api -.-> panels
+  layout -.-> page
+  legal -.-> chrome
+  tests["tests/ — 89 unit and route tests"] -.-> core
 ```
 
 `DESIGN.md` documents the visual system, tokens, and motion rules.
 
-## License
-
-Not licensed for reuse; this repository is a personal portfolio project.
