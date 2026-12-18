@@ -105,6 +105,13 @@ describe("POST /api/generate", () => {
     expect((await response.json()).error.code).toBe("payload_too_large");
   });
 
+  it("rejects bodies over the byte limit even when the character count fits", async () => {
+    // 9,000 two-byte characters stay under a 16,384 character cap but exceed it in UTF-8 bytes.
+    const response = await POST(makeRequest({ ...validBody, topic: "é".repeat(9_000) }));
+    expect(response.status).toBe(413);
+    expect((await response.json()).error.code).toBe("payload_too_large");
+  });
+
   it("maps a provider auth failure to 502 ai_auth_failed and logs without the key", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("API key not valid", { status: 401 })));
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -149,5 +156,18 @@ describe("POST /api/generate", () => {
 
     const otherIp = await POST(makeRequest(validBody, { "x-forwarded-for": "203.0.113.8" }));
     expect(otherIp.status).toBe(502);
+  });
+
+  it("keys the limit by the last forwarded hop, not a spoofable first entry", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("denied", { status: 401 })));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (let index = 0; index < 6; index += 1) {
+      const response = await POST(makeRequest(validBody));
+      expect(response.status).toBe(502);
+    }
+
+    // A client-prepended entry must not mint a fresh bucket for the same real address.
+    const spoofed = await POST(makeRequest(validBody, { "x-forwarded-for": "198.51.100.9, 203.0.113.7" }));
+    expect(spoofed.status).toBe(429);
   });
 });

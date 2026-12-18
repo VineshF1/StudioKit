@@ -33,7 +33,7 @@ Drafts can be copied individually or all at once, regenerated (previous titles a
 | Type | Epilogue (variable sans, display and UI) |
 | Validation | Zod on the client request shape, custom validators on model output |
 | AI | Google Gemini → Groq → NVIDIA Build fallback chain |
-| Tests | Vitest (89 tests) |
+| Tests | Vitest (91 tests) |
 
 ## How a draft is produced
 
@@ -50,7 +50,7 @@ StudioKit was built as a challenge task for an internship application and runs a
 - Limits reset on cold starts and are not shared across serverless instances, so "6 requests per minute per IP" applies per warm instance rather than globally.
 - Cached drafts and provider cooldowns are local to each instance; a cache miss simply calls the provider again.
 
-For production traffic, move the rate limiter and response cache to shared storage such as Upstash Redis (available through the Vercel Marketplace). Provider cooldowns can stay in memory because they only affect fallback ordering. Attach hard spend caps to provider API keys regardless of where the limiter runs.
+For production traffic, move the rate limiter and response cache to shared storage such as Upstash Redis (available through the Vercel Marketplace). Provider cooldowns can stay in memory because they only affect fallback ordering. Attach hard spend caps to provider API keys regardless of where the limiter runs. The 16 KB body cap is enforced in UTF-8 bytes while streaming (not by character count after reading), and rate limits key on Vercel's platform-set client IP when present, falling back to the last forwarded hop rather than the spoofable first `x-forwarded-for` entry.
 
 ## Getting started
 
@@ -132,7 +132,7 @@ lib/
   rate-limit.ts           sliding-window limiter
   response-cache.ts       short-lived duplicate cache
   client/                 history store, copy hook, samples, formatting
-tests/                    89 unit and route tests
+tests/                    91 unit and route tests
 ```
 
 `DESIGN.md` documents the visual system, tokens, and motion rules.

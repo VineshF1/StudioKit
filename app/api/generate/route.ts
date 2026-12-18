@@ -20,11 +20,48 @@ function errorResponse(status: number, code: string, message: string, extra?: { 
 }
 
 function getClientKey(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim() || "anonymous";
+  // Prefer Vercel's platform-set client IP. The leftmost x-forwarded-for entry is
+  // client-supplied and spoofable, so fall back to the last (platform-appended) hop.
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) return vercelForwarded.split(",")[0].trim() || "anonymous";
   const realIp = request.headers.get("x-real-ip");
   if (realIp) return realIp.trim();
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+    return hops[hops.length - 1] ?? "anonymous";
+  }
   return "anonymous";
+}
+
+type BodyReadResult = { ok: true; text: string } | { ok: false; tooLarge: true };
+
+/** Reads the request body while counting UTF-8 bytes, stopping past the cap. */
+async function readBodyWithByteLimit(request: NextRequest): Promise<BodyReadResult> {
+  if (!request.body) {
+    // Fallback for request doubles without a readable stream.
+    const text = await request.text();
+    return new TextEncoder().encode(text).length > MAX_BODY_BYTES
+      ? { ok: false, tooLarge: true }
+      : { ok: true, text };
+  }
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let totalBytes = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      return { ok: false, tooLarge: true };
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  text += decoder.decode();
+  return { ok: true, text };
 }
 
 export async function POST(request: NextRequest) {
@@ -38,15 +75,16 @@ export async function POST(request: NextRequest) {
     return errorResponse(413, "payload_too_large", "The brief is too large. Shorten it and try again.");
   }
 
-  let rawText: string;
+  let body: BodyReadResult;
   try {
-    rawText = await request.text();
+    body = await readBodyWithByteLimit(request);
   } catch {
     return errorResponse(400, "invalid_json", "The request body could not be read.");
   }
-  if (rawText.length > MAX_BODY_BYTES) {
+  if (!body.ok) {
     return errorResponse(413, "payload_too_large", "The brief is too large. Shorten it and try again.");
   }
+  const rawText = body.text;
 
   let rawJson: unknown;
   try {
