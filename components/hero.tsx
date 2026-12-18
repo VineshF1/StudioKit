@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const STEPS = [
   { number: "01", title: "Write the brief", text: "Song or film, topic, tone, and optional context." },
   { number: "02", title: "Generate the draft", text: "A real model returns structured, validated metadata." },
@@ -40,15 +42,21 @@ export function Hero({ onUseSample }: HeroProps) {
           </div>
 
           <p className="sk-rise-3 mt-5 text-[14px] leading-[1.55] text-muted">
-            No sign-up. Your history stays in this browser.
+            No sign-up. Your last 20 drafts stay in this browser.
           </p>
         </div>
 
         <div className="sk-rise-2 col-span-12 self-center px-2 sm:px-4 lg:col-span-5 lg:px-0">
           <div className="slate-tilt slate-enter rounded-[6px] border border-line bg-surface p-4 sm:p-5">
-            <div className="flex aspect-[2/1] w-full items-center justify-center rounded-[6px] border border-line bg-ground px-5 text-center text-[14px] leading-[1.55] text-muted">
-              Photo to add: an artist or filmmaker in session.
-            </div>
+            <Image
+              src="/studio-session.jpg"
+              alt="Hands playing a sunburst hollow-body electric guitar during a studio session."
+              width={1024}
+              height={512}
+              sizes="(max-width: 1023px) 90vw, 480px"
+              className="aspect-[2/1] w-full rounded-[6px] border border-line object-cover"
+              priority
+            />
 
             <div className="mt-4 flex items-center justify-between gap-4 text-[14px] leading-[1.55] text-muted">
               <span>Session slate</span>

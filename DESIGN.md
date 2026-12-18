@@ -11,7 +11,7 @@ StudioKit turns a song or film brief into YouTube titles, one description, and h
 ## 1. Principles
 
 - The most specific true thing gets the first screen: what StudioKit makes, for whom, and the next step.
-- Type and facts carry every section. There is one plain photo placeholder in the hero slate until an owner photo replaces it.
+- Type and facts carry every section. The hero slate carries a real 2:1 session photo (`public/studio-session.jpg`).
 - Headings are left aligned, solid ink, tight tracking, and balanced. More room sits above a heading than below it.
 - One accent color. No glows, radial gradients, grain, shimmer, blur, or colored shadows.
 - Every control works: form validation, loading, success, error, copy, regenerate, history restore, delete, undo, clear.
@@ -74,7 +74,7 @@ Rules:
 - Hero: 12-column grid; copy 7 columns, tilted session slate 5 columns. Stacks below 1024px.
 - Workspace intro: heading full width; below it the fact sits in columns 1-3 and the supporting paragraph starts at column 4 with a 60ch cap.
 - Workspace: Brief panel 5 columns (sticky on desktop when viewport height allows), Draft panel 7 columns, 32px gap. Single column below 1024px.
-- Draft empty state: heading in 4 columns, text in 8 columns starting at column 5 with a 62ch cap, sample rows given the most vertical room.
+- Draft empty state: single stacked flow, all left aligned at the panel edge. Heading, one supporting line capped at 62ch, then the sample prompt and a full-width divided list.
 - Panels: 1px `--line` border, 6px radius, `--surface` fill, 24px mobile / 28px desktop padding.
 - Footer: top rule, Privacy and Terms links right aligned, giant solid low-opacity wordmark cropped at the bottom edge.
 
@@ -98,7 +98,7 @@ Rules:
 
 **Panel status bar:** status dot (muted idle, accent writing, success ready, danger interrupted), "Draft" heading, state caption, bottom rule. No eyebrow labels.
 
-**Empty state:** "Nothing on the page yet." left; "Fill in the brief on the left and press Generate draft." right; balanced sample prompt followed by three sample briefs in a single divided list. Rows are full-width buttons with type, title, summary, and arrow; no card grid.
+**Empty state:** "Nothing on the page yet." heading, "Fill in the brief on the left and press Generate draft." line below it, then the balanced sample prompt and three sample briefs in one full-width divided list. Rows are full-width buttons with type, title, summary, and arrow; no card grid and no offset columns.
 
 **Loading state:** static skeleton blocks in the six-radius system matching the real structure (meta, actions, titles, description, hashtags). Screen-reader text announces the wait.
 
@@ -108,7 +108,7 @@ Rules:
 
 **History drawer:** Radix Dialog, right side, 400px desktop / full width mobile, ground fill, neutral shadow, 220ms in / 160ms out. Plain list rows show type, tone, relative time, topic, first title, and Restore. Trash deletes with a 5-second Undo strip; Clear all uses inline confirmation. Escape closes; focus is trapped and restored.
 
-**Session slate (hero):** slightly tilted (-1.4deg) surface card containing the photo placeholder, slate label, "Song or Film", three real numbered steps, and the 3 titles / 1 description / hashtags facts.
+**Session slate (hero):** slightly tilted (-1.4deg) surface card containing a 2:1 session photo (`public/studio-session.jpg`, CC0 via Openverse/Rawpixel), slate label, "Song or Film", three real numbered steps, and the 3 titles / 1 description / hashtags facts.
 
 ---
 
@@ -151,7 +151,9 @@ Preserved: Song/Film modes, five tones, topic and optional context, validation, 
 
 ---
 
-## 10. Open Gaps
+## 10. Filled Facts
 
-- Hero photo placeholder: replace with a real photo of the product or an artist/filmmaker in session.
-- Customer-language description, one ownable fact, and a named person to vouch are not yet supplied by the owner.
+- Description (hero): "StudioKit turns a song or film brief into YouTube titles, a description, and hashtags you can publish. One quiet workspace between the idea and the upload."
+- Ownable fact (hero note and workspace intro): no sign-up, and the last 20 drafts stay in this browser.
+- Named person: none printed. A footer builder attribution was removed at owner request, and no testimonial is printed because no endorsement was supplied.
+- Photo: `public/studio-session.jpg`, a real CC0 photograph (hands on a hollow-body electric guitar), cropped to 2:1 with no effects added.

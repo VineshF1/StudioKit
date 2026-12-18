@@ -83,45 +83,41 @@ function CopyTextButton({
 function EmptyState({ onSample }: { onSample: (sample: SampleBrief) => void }) {
   return (
     <div className="sk-fade">
-      <div className="grid grid-cols-12 gap-x-6 gap-y-4">
-        <h3 className="col-span-12 text-[28px] font-semibold leading-[1.08] tracking-[-0.02em] text-ink lg:col-span-4">
-          Nothing on the page yet.
-        </h3>
-        <p className="col-span-12 max-w-[62ch] text-[17px] leading-[1.55] text-muted lg:col-span-8 lg:col-start-5">
-          Fill in the brief on the left and press Generate draft.
-        </p>
-      </div>
+      <h3 className="text-[28px] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
+        Nothing on the page yet.
+      </h3>
+      <p className="mt-3 max-w-[62ch] text-[17px] leading-[1.55] text-muted">
+        Fill in the brief on the left and press Generate draft.
+      </p>
 
-      <div className="mt-12 grid grid-cols-12 gap-x-6">
-        <div className="col-span-12 lg:col-span-8 lg:col-start-5">
-          <p className="text-balance text-[19px] font-medium leading-[1.4] tracking-[-0.01em] text-ink">
-            If you want a quick look first, start from one of these.
-          </p>
-          <ul className="mt-5 divide-y divide-line border-y border-line">
-            {SAMPLE_BRIEFS.map((sample) => (
-              <li key={sample.id}>
-                <button
-                  type="button"
-                  onClick={() => onSample(sample)}
-                  className="sample-row px-1 py-4 sm:px-2 sm:py-5"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] leading-[1.55] text-muted">
-                      {sample.kind}
-                    </span>
-                    <span className="mt-0.5 block text-[17px] font-medium leading-[1.4] text-ink">
-                      {sample.title}
-                    </span>
-                    <span className="mt-0.5 block text-[14px] leading-[1.55] text-muted">
-                      {sample.summary}
-                    </span>
+      <div className="mt-12">
+        <p className="text-balance text-[19px] font-medium leading-[1.4] tracking-[-0.01em] text-ink">
+          If you want a quick look first, start from one of these.
+        </p>
+        <ul className="mt-5 divide-y divide-line border-y border-line">
+          {SAMPLE_BRIEFS.map((sample) => (
+            <li key={sample.id}>
+              <button
+                type="button"
+                onClick={() => onSample(sample)}
+                className="sample-row px-1 py-4 sm:px-2 sm:py-5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] leading-[1.55] text-muted">
+                    {sample.kind}
                   </span>
-                  <ArrowRightIcon size={16} className="sample-arrow shrink-0 text-muted" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <span className="mt-0.5 block text-[17px] font-medium leading-[1.4] text-ink">
+                    {sample.title}
+                  </span>
+                  <span className="mt-0.5 block text-[14px] leading-[1.55] text-muted">
+                    {sample.summary}
+                  </span>
+                </span>
+                <ArrowRightIcon size={16} className="sample-arrow shrink-0 text-muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

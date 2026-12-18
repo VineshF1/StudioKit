@@ -22,7 +22,7 @@ Drafts can be copied individually or all at once, regenerated (previous titles a
 - Empty, loading (skeleton), success, and error states designed, not defaulted
 - Responsive from 375px to 1440px, keyboard accessible, respects `prefers-reduced-motion`
 - Server-side generation: API keys never reach the browser
-- Quota protection: 6 requests/minute per IP, 10-minute response cache, provider cooldown
+- Quota protection: 6 requests/minute per IP, 10-minute response cache, provider cooldown (in-memory per server instance — see [Production notes](#production-notes))
 
 ## Stack
 
@@ -30,7 +30,7 @@ Drafts can be copied individually or all at once, regenerated (previous titles a
 | --- | --- |
 | Framework | Next.js 16 (App Router, Turbopack, Cache Components) |
 | UI | React 19, Tailwind CSS 4, Radix Dialog + Radio Group |
-| Type | Instrument Serif (display) + Instrument Sans (UI) |
+| Type | Epilogue (variable sans, display and UI) |
 | Validation | Zod on the client request shape, custom validators on model output |
 | AI | Google Gemini → Groq → NVIDIA Build fallback chain |
 | Tests | Vitest (89 tests) |
@@ -42,6 +42,15 @@ Drafts can be copied individually or all at once, regenerated (previous titles a
 3. `lib/generate.ts` walks the configured provider chain. Each reply is parsed and validated; a malformed reply gets one repair attempt before the next provider is tried.
 4. Providers that report rate limits or timeouts are temporarily demoted so the next request starts with a healthy provider.
 5. Only the validated result leaves the server; internal errors are mapped to public error codes.
+
+## Production notes
+
+StudioKit was built as a challenge task for an internship application and runs as a single Next.js process for that purpose. Rate limiting (`lib/rate-limit.ts`), the response cache (`lib/response-cache.ts`), and provider cooldowns (`lib/generate.ts`) live in process memory:
+
+- Limits reset on cold starts and are not shared across serverless instances, so "6 requests per minute per IP" applies per warm instance rather than globally.
+- Cached drafts and provider cooldowns are local to each instance; a cache miss simply calls the provider again.
+
+For production traffic, move the rate limiter and response cache to shared storage such as Upstash Redis (available through the Vercel Marketplace). Provider cooldowns can stay in memory because they only affect fallback ordering. Attach hard spend caps to provider API keys regardless of where the limiter runs.
 
 ## Getting started
 
@@ -88,7 +97,7 @@ flowchart TD
   subgraph server["Next.js server — app/api/generate/route.ts"]
     route["API route"] --> validate["Validate body<br/>16 KB cap · Zod schema"]
     validate -->|"invalid"| bad["400 · field errors"]
-    validate -->|"valid"| limit["Rate limit<br/>6 requests / min per IP"]
+    validate -->|"valid"| limit["Rate limit<br/>6 requests / min per IP<br/>per warm instance"]
     limit -->|"over limit"| limited["429 · Retry-After"]
     limit -->|"ok"| cache{"Fresh brief cached?<br/>10-minute response cache"}
     cache -->|"hit"| result["Validated draft"]
