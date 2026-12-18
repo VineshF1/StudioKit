@@ -75,14 +75,6 @@ Copy-paste briefs and sequences to try in the workspace. Each generation counts 
 - **Rapid clicks:** click **Generate draft** five times in a row. Only one request is sent.
 - **Same brief twice:** generate, then generate the identical brief again. The second result returns almost instantly, unchanged (cache).
 
-**Direct API example**
-
-```bash
-curl -X POST http://localhost:3000/api/generate \
-  -H "Content-Type: application/json" \
-  -d '{"contentType":"song","topic":"Midnight Train","context":"A romantic indie song about two people saying goodbye.","tone":"emotional"}'
-```
-
 ## Getting started
 
 Requires Node 20.9 or newer.
