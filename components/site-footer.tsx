@@ -2,14 +2,17 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-line bg-[linear-gradient(180deg,transparent,rgba(240,113,74,0.04))]">
-      <div className="mx-auto w-full max-w-[1180px] px-5 pt-10 sm:px-8 lg:px-10">
-        <div className="flex items-center justify-start sm:justify-end">
-          <nav aria-label="Legal" className="flex items-center gap-5 text-[13px] text-ink-faint">
-            <Link href="/privacy" className="rounded-sm transition-colors duration-150 hover:text-ink">
+    <footer className="overflow-hidden border-t border-line">
+      <div className="mx-auto w-full max-w-[1360px] px-6 pt-8 sm:px-10 lg:px-12">
+        <div className="grid grid-cols-12 items-center">
+          <nav
+            aria-label="Legal"
+            className="col-span-12 flex items-center gap-6 text-[14px] sm:col-span-6 sm:col-start-7 sm:justify-end"
+          >
+            <Link href="/privacy" className="nav-link inline-flex h-11 items-center">
               Privacy
             </Link>
-            <Link href="/terms" className="rounded-sm transition-colors duration-150 hover:text-ink">
+            <Link href="/terms" className="nav-link inline-flex h-11 items-center">
               Terms
             </Link>
           </nav>
@@ -17,7 +20,8 @@ export function SiteFooter() {
 
         <p
           aria-hidden="true"
-          className="mt-10 -mb-[0.16em] block select-none bg-gradient-to-b from-ink/[0.11] to-ink/[0.01] bg-clip-text font-serif text-[22vw] leading-[0.8] tracking-[-0.04em] text-transparent lg:text-[224px]"
+          className="mt-6 -mb-[0.06em] select-none whitespace-nowrap text-[clamp(64px,17vw,220px)] font-semibold leading-[0.8] tracking-[-0.05em]"
+          style={{ color: "rgba(231, 241, 244, 0.09)" }}
         >
           StudioKit
         </p>

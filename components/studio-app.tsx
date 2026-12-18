@@ -274,26 +274,28 @@ export function StudioApp() {
           id="workspace"
           ref={workspaceRef}
           aria-labelledby="workspace-heading"
-          className="scroll-mt-24 border-t border-line"
+          className="scroll-mt-20 border-t border-line"
         >
-          <div className="mx-auto w-full max-w-[1180px] px-5 pb-24 pt-14 sm:px-8 lg:px-10 lg:pb-28 lg:pt-16">
-            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:mb-10">
-              <div>
-                <p className="eyebrow text-ink-muted">The workspace</p>
-                <h2
-                  id="workspace-heading"
-                  className="mt-2.5 font-serif text-[36px] leading-[1.05] tracking-[-0.01em] text-ink sm:text-[44px]"
-                >
-                  Brief in. <em className="text-gradient-ember italic">Draft out.</em>
-                </h2>
-              </div>
-              <p className="max-w-[38ch] text-[14px] leading-[1.65] text-ink-faint sm:text-right">
-                The call sheet on the left, the draft on the right. Nothing else in the way.
+          <div className="mx-auto w-full max-w-[1360px] px-6 pb-20 pt-16 sm:px-10 sm:pb-24 sm:pt-20 lg:px-12 lg:pt-24">
+            <h2
+              id="workspace-heading"
+              className="text-[clamp(34px,4.2vw,48px)] font-semibold leading-[1.05] tracking-[-0.03em] text-ink"
+            >
+              Brief in. Draft out.
+            </h2>
+
+            <div className="mt-9 grid grid-cols-12 gap-x-6 gap-y-3 lg:mt-10">
+              <p className="col-span-12 text-[14px] leading-[1.55] text-muted lg:col-span-3">
+                No sign-up. Your last 20 drafts stay in this browser.
+              </p>
+              <p className="col-span-12 max-w-[60ch] text-[17px] leading-[1.55] text-muted lg:col-span-8 lg:col-start-4">
+                Song or film, topic, tone, optional context. Press Generate draft and the draft
+                lands on the right.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              <div className="sk-rise-1 lg:col-span-5">
+            <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:mt-16 lg:grid-cols-12 lg:gap-8">
+              <div className="sk-rise-1 min-w-0 lg:col-span-5">
                 <BriefPanel
                   brief={brief}
                   errors={errors}
@@ -305,7 +307,7 @@ export function StudioApp() {
                   generateRef={generateRef}
                 />
               </div>
-              <div className="sk-rise-2 lg:col-span-7">
+              <div className="sk-rise-2 min-w-0 lg:col-span-7">
                 <DraftPanel
                   status={status}
                   result={result}

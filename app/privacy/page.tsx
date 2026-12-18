@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell eyebrow="The fine print" title="Privacy" updated="December 2026">
+    <LegalShell title="Privacy" updated="December 2026">
       <p className="draft-note">
         This page describes how StudioKit actually handles information in this build. It is a
         plain-language draft, not legal advice. Review it and add your business details before

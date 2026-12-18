@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalShell eyebrow="The fine print" title="Terms of use" updated="December 2026">
+    <LegalShell title="Terms of use" updated="December 2026">
       <p className="draft-note">
         These terms are a plain-language draft that matches how this build works. They are not
         legal advice. Review them and add your business name, address, and contact details

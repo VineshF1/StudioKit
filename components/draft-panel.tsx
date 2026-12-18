@@ -38,24 +38,10 @@ interface DraftPanelProps {
   onRetry: () => void;
 }
 
-const secondaryButton =
-  "inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line bg-white/[0.04] px-3.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50";
-
-const iconButton =
-  "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-ink-faint transition-colors duration-150 hover:bg-surface-hover hover:text-ink";
-
-function pad(value: number): string {
-  return value < 10 ? `0${value}` : String(value);
-}
-
-function SectionHeading({ number, id, title }: { number: string; id: string; title: string }) {
-  return (
-    <h3 id={id} className="flex items-baseline gap-3">
-      <span className="tnum text-[12px] font-semibold text-accent">{number}</span>
-      <span className="font-serif text-[24px] leading-none text-ink">{title}</span>
-    </h3>
-  );
-}
+const secondaryButton = "btn-secondary h-11 px-3.5 sm:h-9";
+const iconButton = "icon-button h-11 w-11 sm:h-9 sm:w-9";
+const sectionHeading =
+  "text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink";
 
 function CopyTextButton({
   label,
@@ -80,12 +66,12 @@ function CopyTextButton({
             ? `Could not copy ${shortLabel.toLowerCase()}`
             : `Copy ${shortLabel.toLowerCase()}`
       }
-      className={`${secondaryButton} h-8 px-2.5 text-[12.5px]`}
+      className={`${secondaryButton} shrink-0`}
     >
       {copied ? (
-        <CheckIcon size={14} className="text-success" />
+        <CheckIcon size={15} className="text-success" />
       ) : (
-        <CopyIcon size={14} />
+        <CopyIcon size={15} />
       )}
       <span className={copied ? "text-success" : failed ? "text-danger" : undefined}>
         {copied ? "Copied" : failed ? "Press Ctrl+C" : "Copy"}
@@ -97,44 +83,45 @@ function CopyTextButton({
 function EmptyState({ onSample }: { onSample: (sample: SampleBrief) => void }) {
   return (
     <div className="sk-fade">
-      <p className="eyebrow text-ink-muted">Draft 00</p>
-      <h2 className="mt-2.5 font-serif text-[30px] leading-[1.08] text-ink">
-        Nothing on the page yet.
-      </h2>
-      <p className="mt-3 max-w-[48ch] text-[15px] leading-[1.65] text-ink-muted">
-        Fill in the brief on the left and press Generate draft. If you want a quick look
-        first, start from one of these.
-      </p>
+      <div className="grid grid-cols-12 gap-x-6 gap-y-4">
+        <h3 className="col-span-12 text-[28px] font-semibold leading-[1.08] tracking-[-0.02em] text-ink lg:col-span-4">
+          Nothing on the page yet.
+        </h3>
+        <p className="col-span-12 max-w-[62ch] text-[17px] leading-[1.55] text-muted lg:col-span-8 lg:col-start-5">
+          Fill in the brief on the left and press Generate draft.
+        </p>
+      </div>
 
-      <div className="mt-8">
-        <p className="eyebrow">Try a sample brief</p>
-        <ul className="mt-3 space-y-2.5">
-          {SAMPLE_BRIEFS.map((sample) => (
-            <li key={sample.id}>
-              <button
-                type="button"
-                onClick={() => onSample(sample)}
-                className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-line bg-white/[0.025] px-4 py-3.5 text-left transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-[color:var(--accent-line)] hover:bg-surface-raised"
-              >
-                <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-faint">
-                  {sample.kind}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-medium text-ink">
-                    {sample.title}
+      <div className="mt-12 grid grid-cols-12 gap-x-6">
+        <div className="col-span-12 lg:col-span-8 lg:col-start-5">
+          <p className="text-balance text-[19px] font-medium leading-[1.4] tracking-[-0.01em] text-ink">
+            If you want a quick look first, start from one of these.
+          </p>
+          <ul className="mt-5 divide-y divide-line border-y border-line">
+            {SAMPLE_BRIEFS.map((sample) => (
+              <li key={sample.id}>
+                <button
+                  type="button"
+                  onClick={() => onSample(sample)}
+                  className="sample-row px-1 py-4 sm:px-2 sm:py-5"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] leading-[1.55] text-muted">
+                      {sample.kind}
+                    </span>
+                    <span className="mt-0.5 block text-[17px] font-medium leading-[1.4] text-ink">
+                      {sample.title}
+                    </span>
+                    <span className="mt-0.5 block text-[14px] leading-[1.55] text-muted">
+                      {sample.summary}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-[13px] leading-5 text-ink-faint">
-                    {sample.summary}
-                  </span>
-                </span>
-                <ArrowRightIcon
-                  size={16}
-                  className="shrink-0 text-ink-faint transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-accent"
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <ArrowRightIcon size={16} className="sample-arrow shrink-0 text-muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );
@@ -142,40 +129,41 @@ function EmptyState({ onSample }: { onSample: (sample: SampleBrief) => void }) {
 
 function LoadingState() {
   return (
-    <div aria-busy="true" aria-live="polite">
+    <div aria-busy="true" aria-live="polite" className="sk-fade">
       <span className="sr-only">Writing your draft. This usually takes a few seconds.</span>
       <div aria-hidden="true">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2.5">
-            <div className="sk-skeleton h-3 w-24" />
-            <div className="sk-skeleton h-3 w-40" />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex gap-2">
+            <div className="sk-skeleton h-6 w-14" />
+            <div className="sk-skeleton h-6 w-20" />
+            <div className="sk-skeleton h-6 w-12" />
           </div>
           <div className="flex gap-2">
-            <div className="sk-skeleton h-9 w-24 rounded-[10px]" />
-            <div className="sk-skeleton h-9 w-28 rounded-[10px]" />
+            <div className="sk-skeleton h-9 w-28" />
+            <div className="sk-skeleton h-9 w-28" />
           </div>
         </div>
 
-        <div className="mt-8 space-y-3 border-t border-line pt-6">
-          <div className="sk-skeleton h-5 w-24" />
-          {["w-[88%]", "w-[70%]", "w-[80%]"].map((width) => (
-            <div key={width} className="sk-skeleton h-[52px] w-full rounded-[10px]" />
+        <div className="mt-8 space-y-5 border-t border-line pt-7">
+          <div className="sk-skeleton h-6 w-20" />
+          {["w-[86%]", "w-[70%]", "w-[78%]"].map((width) => (
+            <div key={width} className={`sk-skeleton h-5 ${width}`} />
           ))}
         </div>
 
-        <div className="mt-8 space-y-3 border-t border-line pt-6">
-          <div className="sk-skeleton h-5 w-36" />
+        <div className="mt-10 space-y-4 border-t border-line pt-7">
+          <div className="sk-skeleton h-6 w-28" />
           <div className="sk-skeleton h-4 w-full" />
           <div className="sk-skeleton h-4 w-full" />
           <div className="sk-skeleton h-4 w-[92%]" />
           <div className="sk-skeleton h-4 w-[64%]" />
         </div>
 
-        <div className="mt-8 space-y-3 border-t border-line pt-6">
-          <div className="sk-skeleton h-5 w-28" />
+        <div className="mt-10 space-y-4 border-t border-line pt-7">
+          <div className="sk-skeleton h-6 w-24" />
           <div className="flex flex-wrap gap-2">
             {["w-24", "w-20", "w-28", "w-24", "w-20", "w-28"].map((width, index) => (
-              <div key={index} className={`sk-skeleton h-8 rounded-[8px] ${width}`} />
+              <div key={index} className={`sk-skeleton h-9 ${width}`} />
             ))}
           </div>
         </div>
@@ -188,20 +176,20 @@ function ErrorState({ error, onRetry }: { error: DraftErrorState; onRetry: () =>
   return (
     <div
       role="alert"
-      className="sk-fade flex flex-col gap-4 rounded-2xl border border-[color:var(--danger-line)] bg-[var(--danger-soft)] p-5 sm:flex-row sm:items-start sm:justify-between"
+      className="sk-fade flex flex-col gap-4 rounded-[6px] border border-[color:var(--danger-line)] bg-[var(--danger-soft)] p-5 sm:flex-row sm:items-start sm:justify-between"
     >
       <div className="flex gap-3">
-        <AlertIcon size={17} className="mt-1 shrink-0 text-danger" />
+        <AlertIcon size={18} className="mt-1 shrink-0 text-danger" />
         <div>
-          <h2 className="font-serif text-[24px] leading-[1.2] text-ink">
+          <h3 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
             The draft could not be generated.
-          </h2>
-          <p className="mt-1.5 max-w-[48ch] text-[14.5px] leading-[1.6] text-ink-muted">
+          </h3>
+          <p className="mt-2 max-w-[60ch] text-[17px] leading-[1.55] text-muted">
             {error.message}
           </p>
         </div>
       </div>
-      <button type="button" onClick={onRetry} className={`${secondaryButton} h-10 shrink-0 px-4`}>
+      <button type="button" onClick={onRetry} className={`${secondaryButton} shrink-0`}>
         <RefreshIcon size={15} />
         Retry
       </button>
@@ -232,11 +220,7 @@ export function DraftPanel({
       aria-busy={busy || showSkeleton}
       className="panel min-w-0 p-6 sm:p-7"
     >
-      <h2 id="draft-heading" className="sr-only">
-        Draft
-      </h2>
-
-      <div className="mb-6 flex items-center justify-between gap-3 border-b border-line pb-4">
+      <div className="mb-7 flex items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -247,12 +231,14 @@ export function DraftPanel({
                   ? "bg-success"
                   : status === "error"
                     ? "bg-danger"
-                    : "bg-line-strong"
+                    : "bg-muted"
             }`}
           />
-          <span className="eyebrow text-ink-muted">Draft</span>
+          <h2 id="draft-heading" className="text-[14px] font-medium leading-[1.55] text-ink">
+            Draft
+          </h2>
         </div>
-        <span className="eyebrow">
+        <span className="text-[14px] leading-[1.55] text-muted">
           {status === "loading"
             ? "Writing"
             : status === "success"
@@ -272,15 +258,15 @@ export function DraftPanel({
           {error ? (
             <div
               role="alert"
-              className="mb-6 flex flex-col gap-3 rounded-[10px] border border-[color:var(--danger-line)] bg-[var(--danger-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-7 flex flex-col gap-3 rounded-[6px] border border-[color:var(--danger-line)] bg-[var(--danger-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex gap-3">
-                <AlertIcon size={17} className="mt-0.5 shrink-0 text-danger" />
+                <AlertIcon size={18} className="mt-0.5 shrink-0 text-danger" />
                 <div>
-                  <p className="text-[14px] font-medium text-ink">
+                  <p className="text-[17px] font-medium leading-[1.45] text-ink">
                     The regeneration did not land. Your previous draft is still here.
                   </p>
-                  <p className="mt-0.5 text-[13.5px] leading-5 text-ink-muted">{error.message}</p>
+                  <p className="mt-1 text-[14px] leading-[1.55] text-muted">{error.message}</p>
                 </div>
               </div>
               <button
@@ -295,20 +281,12 @@ export function DraftPanel({
           ) : null}
 
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <p className="eyebrow text-ink-muted">The draft</p>
-                <span className="eyebrow">02 / Output</span>
-              </div>
-              <div className="tnum mt-2.5 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-faint">
-                <span className="inline-flex h-6 items-center rounded-full border border-line bg-white/[0.03] px-2.5 font-medium text-ink-muted">
-                  {CONTENT_TYPE_LABELS[meta.brief.contentType]}
-                </span>
-                <span className="inline-flex h-6 items-center rounded-full border border-line bg-white/[0.03] px-2.5 font-medium text-ink-muted">
-                  {TONE_META[meta.brief.tone].label}
-                </span>
-                <span className="pl-1">{formatClock(meta.createdAt)}</span>
-              </div>
+            <div className="tnum flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-[1.55] text-muted">
+              <span>{CONTENT_TYPE_LABELS[meta.brief.contentType]}</span>
+              <span aria-hidden="true">·</span>
+              <span>{TONE_META[meta.brief.tone].label}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatClock(meta.createdAt)}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -343,9 +321,11 @@ export function DraftPanel({
             </div>
           </div>
 
-          <div className="mt-7 space-y-8">
+          <div className="mt-9 space-y-10">
             <section aria-labelledby="titles-heading">
-              <SectionHeading number="01" id="titles-heading" title="Titles" />
+              <h3 id="titles-heading" className={sectionHeading}>
+                Titles
+              </h3>
               <ol className="mt-4 border-t border-line">
                 {result.titles.map((title, index) => {
                   const key = `title-${index}`;
@@ -354,41 +334,36 @@ export function DraftPanel({
                   return (
                     <li
                       key={`${index}-${title}`}
-                      className="group -mx-2 grid grid-cols-[1.75rem_1fr_auto] items-start gap-x-2 rounded-xl border-b border-line px-2 py-4 transition-colors duration-150 hover:bg-white/[0.025] sm:grid-cols-[2rem_1fr_auto] sm:gap-x-3"
+                      className="flex items-start gap-3 border-b border-line py-3 sm:gap-4"
                     >
-                      <span className="tnum pt-[3px] text-[12px] font-semibold text-accent">
-                        {pad(index + 1)}
-                      </span>
-                      <p className="text-[17px] font-medium leading-[1.42] text-ink">
+                      <p className="min-w-0 flex-1 py-1 text-[17px] font-medium leading-[1.45] text-ink">
                         {title}
                       </p>
-                      <div className="flex items-center gap-1">
-                        <span
-                          aria-hidden="true"
-                          title={`${title.length} characters`}
-                          className="tnum hidden text-[12px] text-ink-faint sm:inline"
-                        >
-                          {title.length}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void onCopy(key, title)}
-                          aria-label={
-                            copied
-                              ? `Title ${index + 1} copied`
-                              : failed
-                                ? `Could not copy title ${index + 1}`
-                                : `Copy title ${index + 1}`
-                          }
-                          className={iconButton}
-                        >
-                          {copied ? (
-                            <CheckIcon size={15} className="text-success" />
-                          ) : (
-                            <CopyIcon size={15} />
-                          )}
-                        </button>
-                      </div>
+                      <span
+                        aria-hidden="true"
+                        title={`${title.length} characters`}
+                        className="tnum hidden pt-2 text-[14px] leading-[1.55] text-muted sm:inline"
+                      >
+                        {title.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void onCopy(key, title)}
+                        aria-label={
+                          copied
+                            ? `Title ${index + 1} copied`
+                            : failed
+                              ? `Could not copy title ${index + 1}`
+                              : `Copy title ${index + 1}`
+                        }
+                        className={iconButton}
+                      >
+                        {copied ? (
+                          <CheckIcon size={16} className="text-success" />
+                        ) : (
+                          <CopyIcon size={16} />
+                        )}
+                      </button>
                     </li>
                   );
                 })}
@@ -397,7 +372,9 @@ export function DraftPanel({
 
             <section aria-labelledby="description-heading">
               <div className="flex items-center justify-between gap-3">
-                <SectionHeading number="02" id="description-heading" title="Description" />
+                <h3 id="description-heading" className={sectionHeading}>
+                  Description
+                </h3>
                 <CopyTextButton
                   label="Copy description"
                   copied={copiedKey === "description"}
@@ -409,7 +386,7 @@ export function DraftPanel({
                 {splitParagraphs(result.description).map((paragraph, index) => (
                   <p
                     key={index}
-                    className="max-w-[68ch] text-[15.5px] leading-[1.7] text-ink-muted"
+                    className="max-w-[58ch] text-[17px] leading-[1.55] text-ink"
                   >
                     {paragraph}
                   </p>
@@ -419,7 +396,9 @@ export function DraftPanel({
 
             <section aria-labelledby="hashtags-heading">
               <div className="flex items-center justify-between gap-3">
-                <SectionHeading number="03" id="hashtags-heading" title="Hashtags" />
+                <h3 id="hashtags-heading" className={sectionHeading}>
+                  Hashtags
+                </h3>
                 <CopyTextButton
                   label="Copy hashtags"
                   copied={copiedKey === "hashtags"}
@@ -444,22 +423,22 @@ export function DraftPanel({
                               ? `Could not copy ${tag}`
                               : `Copy ${tag}`
                         }
-                        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors duration-150 ${
+                        className={`tag-button h-11 px-3.5 sm:h-9 sm:px-3 ${
                           copied
-                            ? "border-[color:var(--success)] bg-surface-hover text-ink"
+                            ? "border-[color:var(--success)] text-success"
                             : failed
-                              ? "border-[color:var(--danger-line)] bg-surface-hover text-ink"
-                              : "border-line bg-surface-raised text-ink-muted hover:border-line-strong hover:text-ink"
+                              ? "border-[color:var(--danger-line)] text-danger"
+                              : ""
                         }`}
                       >
-                        {copied ? <CheckIcon size={13} className="text-success" /> : null}
+                        {copied ? <CheckIcon size={14} /> : null}
                         <span>{tag}</span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-4 text-[12.5px] leading-5 text-ink-faint">
+              <p className="mt-5 max-w-[68ch] text-[14px] leading-[1.55] text-muted">
                 Click a tag to copy it on its own, or copy the full set to paste under your
                 description.
               </p>
