@@ -78,42 +78,52 @@ npm run typecheck  # tsc --noEmit
 npm test           # Vitest
 ```
 
-## Project structure
+## Architecture
 
 ```mermaid
 flowchart TD
-  subgraph app["app/"]
-    page["page.tsx — landing"]
-    layout["layout.tsx — fonts, metadata, viewport"]
-    api["api/generate/route.ts"]
-    legal["privacy/ · terms/"]
+  user(["User fills the brief"]) --> form["Song / Film · topic · context · tone"]
+  form -->|"POST /api/generate"| route
+
+  subgraph server["Next.js server — app/api/generate/route.ts"]
+    route["API route"] --> validate["Validate body<br/>16 KB cap · Zod schema"]
+    validate -->|"invalid"| bad["400 · field errors"]
+    validate -->|"valid"| limit["Rate limit<br/>6 requests / min per IP"]
+    limit -->|"over limit"| limited["429 · Retry-After"]
+    limit -->|"ok"| cache{"Fresh brief cached?<br/>10-minute response cache"}
+    cache -->|"hit"| result["Validated draft"]
+    cache -->|"miss"| chain["Provider chain<br/>lib/generate.ts"]
   end
 
-  subgraph components["components/"]
-    shell["studio-app.tsx — state orchestration"]
-    panels["brief-panel · draft-panel · history-sheet"]
-    chrome["hero · site-header · site-footer"]
+  subgraph providers["Configured providers"]
+    direction LR
+    gemini["Gemini"] -.->|"fallback"| groq["Groq"] -.->|"fallback"| nvidia["NVIDIA Build"]
   end
+  chain --> providers
+  providers -->|"validated reply<br/>or one repair retry"| result
 
-  subgraph lib["lib/"]
-    guard["validation · rate-limit · response-cache"]
-    core["generate.ts — provider chain, repair, cooldown"]
-    providers["providers/ — Gemini, Groq, NVIDIA"]
-    client["client/ — history store, copy, samples"]
-  end
+  result -->|"3 titles · 1 description · hashtags"| panel["Draft panel<br/>copy · regenerate"]
+  panel --> history["localStorage history<br/>restore · delete · undo · clear"]
+```
 
-  page --> shell
-  shell --> panels
-  shell --> client
-  panels -->|"POST brief"| api
-  api --> guard
-  guard --> core
-  core --> providers
-  providers -.->|"validated draft"| api
-  api -.-> panels
-  layout -.-> page
-  legal -.-> chrome
-  tests["tests/ — 89 unit and route tests"] -.-> core
+## Project structure
+
+```text
+app/
+  api/generate/route.ts   request validation, rate limit, cache, provider call
+  layout.tsx              fonts, metadata, viewport
+  page.tsx                landing page
+  privacy/, terms/        legal pages
+components/               hero, brief form, draft panel, history drawer, shell
+lib/
+  generate.ts             provider chain, repair, cooldown
+  providers/              Gemini and OpenAI-compatible adapters
+  output.ts               model output parsing and validation
+  validation.ts           request schema
+  rate-limit.ts           sliding-window limiter
+  response-cache.ts       short-lived duplicate cache
+  client/                 history store, copy hook, samples, formatting
+tests/                    89 unit and route tests
 ```
 
 `DESIGN.md` documents the visual system, tokens, and motion rules.
