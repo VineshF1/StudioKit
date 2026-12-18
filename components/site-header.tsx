@@ -18,7 +18,10 @@ export function SiteHeader({ historyCount, onOpenHistory, historyButtonRef }: Si
             className="inline-flex h-11 items-center gap-2.5 text-[20px] font-semibold leading-none tracking-[-0.02em] text-ink"
             aria-label="StudioKit home"
           >
-            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-[2px] bg-ink" />
+            <span aria-hidden="true" className="inline-flex w-[18px] shrink-0 flex-col gap-[3px]">
+              <span className="h-[5px] w-full rounded-[2px] bg-ink" />
+              <span className="h-[5px] w-[11px] rounded-[2px] bg-muted" />
+            </span>
             StudioKit
           </Link>
         </div>

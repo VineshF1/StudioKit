@@ -97,7 +97,7 @@ export function BriefPanel({
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-[6px] border border-line bg-surface transition-[transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-[6px] border border-line bg-surface transition-[translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 brief.contentType === "film" ? "translate-x-[calc(100%+0.25rem)]" : "translate-x-0"
               }`}
             />

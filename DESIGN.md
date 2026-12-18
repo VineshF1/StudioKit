@@ -70,7 +70,7 @@ Rules:
 
 - Max width 1360px. Gutters: 24px mobile, 40px tablet, 48px desktop.
 - 12-column grid with 24px column gaps; left aligned throughout.
-- Header: 64px, solid ground, 1px bottom rule, sticky at top. Logo square + "StudioKit" left; Workspace anchor and History button right.
+- Header: 64px, solid ground, 1px bottom rule, sticky at top. Logo mark (two stacked bars: full-width ink over shorter muted) + "StudioKit" left; Workspace anchor and History button right.
 - Hero: 12-column grid; copy 7 columns, tilted session slate 5 columns. Stacks below 1024px.
 - Workspace intro: heading full width; below it the fact sits in columns 1-3 and the supporting paragraph starts at column 4 with a 60ch cap.
 - Workspace: Brief panel 5 columns (sticky on desktop when viewport height allows), Draft panel 7 columns, 32px gap. Single column below 1024px.
@@ -82,7 +82,7 @@ Rules:
 
 ## 5. Components
 
-**Header / legal header:** solid bar, 64px, 1px bottom border. Logo is a 10px ink square plus the StudioKit wordmark in 20px semibold. History is a secondary button showing the saved count in a tabular number.
+**Header / legal header:** solid bar, 64px, 1px bottom border. Logo is an 18px two-bar mark (18px full-width ink bar over an 11px muted bar, 2px radius) plus the StudioKit wordmark in 20px semibold. History is a secondary button showing the saved count in a tabular number. `app/icon.svg` mirrors the mark in ground/surface/ink/muted tokens; no legacy brown or orange.
 
 **Secondary button (`.btn-secondary`):** 1px line border, transparent fill, 6px radius, 14px medium. Hover fills surface and lightens border only on hover-capable pointers. Active scales to 0.97.
 
