@@ -1,0 +1,347 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { BriefInput, GenerateSuccessBody, IdeaResult, ApiErrorBody } from "@/lib/types";
+import type { BriefDraftErrors } from "@/lib/validation";
+import { validateBriefDraft } from "@/lib/validation";
+import { SAMPLE_BRIEFS, type SampleBrief } from "@/lib/client/samples";
+import type { HistoryEntry } from "@/lib/client/history";
+import { useCopyFeedback } from "@/lib/client/use-copy";
+import { useHistory } from "@/lib/client/use-history";
+import { BriefPanel } from "./brief-panel";
+import { DraftPanel, type DraftErrorState, type DraftMeta, type DraftStatus } from "./draft-panel";
+import { Hero } from "./hero";
+import { HistorySheet } from "./history-sheet";
+import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
+
+const EMPTY_BRIEF: BriefInput = {
+  contentType: "song",
+  topic: "",
+  context: "",
+  tone: "cinematic",
+};
+
+const FALLBACK_ERROR = "Something went wrong while writing the draft. Try again in a moment.";
+
+export function StudioApp() {
+  const [brief, setBrief] = useState<BriefInput>(EMPTY_BRIEF);
+  const [errors, setErrors] = useState<BriefDraftErrors>({});
+  const [status, setStatus] = useState<DraftStatus>("idle");
+  const [result, setResult] = useState<IdeaResult | null>(null);
+  const [meta, setMeta] = useState<DraftMeta | null>(null);
+  const [error, setError] = useState<DraftErrorState | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState({ text: "", id: 0 });
+
+  const topicRef = useRef<HTMLInputElement>(null);
+  const contextRef = useRef<HTMLTextAreaElement>(null);
+  const generateRef = useRef<HTMLButtonElement>(null);
+  const workspaceRef = useRef<HTMLElement>(null);
+  const historyButtonRef = useRef<HTMLButtonElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeq = useRef(0);
+  const inFlightRef = useRef(false);
+
+  const { copiedKey, failedKey, copy } = useCopyFeedback();
+  const { entries, add, remove, undoRemove, deleted, dismissUndo, clear } = useHistory();
+
+  const announce = useCallback((text: string) => {
+    setAnnouncement((prev) => ({ text, id: prev.id + 1 }));
+  }, []);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
+
+  const focusFirstError = useCallback((nextErrors: BriefDraftErrors) => {
+    if (nextErrors.topic) {
+      topicRef.current?.focus();
+    } else if (nextErrors.context) {
+      contextRef.current?.focus();
+    }
+  }, []);
+
+  const handleChange = useCallback((patch: Partial<BriefInput>) => {
+    setBrief((prev) => ({ ...prev, ...patch }));
+    setErrors((prev) => {
+      const keys = Object.keys(patch) as Array<keyof BriefDraftErrors>;
+      if (!keys.some((key) => prev[key])) return prev;
+      const next = { ...prev };
+      for (const key of keys) delete next[key];
+      return next;
+    });
+  }, []);
+
+  const runGeneration = useCallback(
+    async (source: "fresh" | "regenerate") => {
+      const isRegen = source === "regenerate" && meta !== null && result !== null;
+      const baseBrief = isRegen && meta ? meta.brief : brief;
+      const previousTitles = isRegen && result ? result.titles : undefined;
+
+      const validation = validateBriefDraft(baseBrief);
+      if (!validation.success) {
+        if (isRegen) {
+          setError({ code: "invalid_input", message: "This draft's brief is missing a valid topic. Edit the brief, then generate again." });
+          setStatus("error");
+        } else {
+          setErrors(validation.errors);
+          focusFirstError(validation.errors);
+        }
+        return;
+      }
+
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+
+      const usedBrief = validation.brief;
+      const previousResult = result;
+      const previousMeta = meta;
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = requestSeq.current + 1;
+      requestSeq.current = seq;
+
+      setErrors({});
+      setError(null);
+      setStatus("loading");
+      if (!isRegen) {
+        setResult(null);
+        setMeta(null);
+      }
+
+      try {
+        const response = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...usedBrief,
+            ...(previousTitles && previousTitles.length > 0 ? { previousTitles } : {}),
+          }),
+          signal: controller.signal,
+        });
+
+        let payload: unknown = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+        if (seq !== requestSeq.current) return;
+
+        if (!response.ok) {
+          const body = (payload as ApiErrorBody | null)?.error;
+          if (response.status === 400 && body?.fields && !isRegen) {
+            const fieldErrors: BriefDraftErrors = {};
+            for (const [key, message] of Object.entries(body.fields)) {
+              if (key === "topic" || key === "context" || key === "tone" || key === "contentType") {
+                fieldErrors[key] = message;
+              }
+            }
+            if (Object.keys(fieldErrors).length > 0) {
+              setErrors(fieldErrors);
+              focusFirstError(fieldErrors);
+              setResult(previousResult);
+              setMeta(previousMeta);
+              setStatus(previousResult ? "success" : "idle");
+              return;
+            }
+          }
+          setError({
+            code: body?.code ?? `http_${response.status}`,
+            message: body?.message ?? FALLBACK_ERROR,
+          });
+          setStatus("error");
+          return;
+        }
+
+        const nextResult = (payload as GenerateSuccessBody | null)?.result;
+        if (
+          !nextResult ||
+          !Array.isArray(nextResult.titles) ||
+          typeof nextResult.description !== "string" ||
+          !Array.isArray(nextResult.hashtags)
+        ) {
+          setError({
+            code: "invalid_response",
+            message: "The server sent back a draft in an unexpected shape. Try again.",
+          });
+          setStatus("error");
+          return;
+        }
+
+        const createdAt = Date.now();
+        setResult(nextResult);
+        setMeta({ brief: usedBrief, createdAt });
+        setStatus("success");
+        setError(null);
+        add(usedBrief, nextResult);
+        announce(
+          `Draft ready: ${nextResult.titles.length} titles, one description, ${nextResult.hashtags.length} hashtags.`,
+        );
+      } catch (thrown) {
+        if (seq !== requestSeq.current) return;
+        if ((thrown as { name?: string } | null)?.name === "AbortError") return;
+        setError({
+          code: "network_error",
+          message: "StudioKit could not reach the server. Check the connection and try again.",
+        });
+        setStatus("error");
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
+    [add, announce, brief, focusFirstError, meta, result],
+  );
+
+  const handleSubmit = useCallback(() => {
+    void runGeneration("fresh");
+  }, [runGeneration]);
+
+  const handleRegenerate = useCallback(() => {
+    void runGeneration("regenerate");
+  }, [runGeneration]);
+
+  const handleRetry = useCallback(() => {
+    const isRegen = meta !== null && result !== null;
+    void runGeneration(isRegen ? "regenerate" : "fresh");
+  }, [meta, result, runGeneration]);
+
+  const handleSample = useCallback(
+    (sample: SampleBrief) => {
+      setBrief(sample.brief);
+      setErrors({});
+      announce(`Sample brief loaded: ${sample.title}.`);
+      generateRef.current?.focus();
+    },
+    [announce],
+  );
+
+  const handleHeroSample = useCallback(() => {
+    const sample = SAMPLE_BRIEFS[0];
+    if (!sample) return;
+    handleSample(sample);
+    workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [handleSample]);
+
+  const handleCopy = useCallback(
+    async (key: string, text: string) => {
+      const ok = await copy(key, text);
+      if (!ok) {
+        announce("Copy did not work. Select the text and copy it manually.");
+        return;
+      }
+      if (key === "all") announce("Full draft copied.");
+      else if (key === "description") announce("Description copied.");
+      else if (key === "hashtags") announce("All hashtags copied.");
+      else if (key.startsWith("title-")) announce(`Title ${Number(key.slice(6)) + 1} copied.`);
+      else if (key.startsWith("tag-")) announce(`${text} copied.`);
+      else announce("Copied.");
+    },
+    [announce, copy],
+  );
+
+  const handleRestoreEntry = useCallback(
+    (entry: HistoryEntry) => {
+      abortRef.current?.abort();
+      requestSeq.current += 1;
+      setBrief(entry.brief);
+      setErrors({});
+      setResult(entry.result);
+      setMeta({ brief: entry.brief, createdAt: entry.createdAt });
+      setError(null);
+      setStatus("success");
+      setHistoryOpen(false);
+      announce(`Restored draft: ${entry.brief.topic}.`);
+    },
+    [announce],
+  );
+
+  return (
+    <div className="flex min-h-full flex-1 flex-col">
+      <SiteHeader
+        historyCount={entries.length}
+        onOpenHistory={() => setHistoryOpen(true)}
+        historyButtonRef={historyButtonRef}
+      />
+
+      <main className="flex-1">
+        <Hero onUseSample={handleHeroSample} />
+
+        <section
+          id="workspace"
+          ref={workspaceRef}
+          aria-labelledby="workspace-heading"
+          className="scroll-mt-24 border-t border-line"
+        >
+          <div className="mx-auto w-full max-w-[1180px] px-5 pb-24 pt-14 sm:px-8 lg:px-10 lg:pb-28 lg:pt-16">
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:mb-10">
+              <div>
+                <p className="eyebrow text-ink-muted">The workspace</p>
+                <h2
+                  id="workspace-heading"
+                  className="mt-2.5 font-serif text-[36px] leading-[1.05] tracking-[-0.01em] text-ink sm:text-[44px]"
+                >
+                  Brief in. <em className="text-gradient-ember italic">Draft out.</em>
+                </h2>
+              </div>
+              <p className="max-w-[38ch] text-[14px] leading-[1.65] text-ink-faint sm:text-right">
+                The call sheet on the left, the draft on the right. Nothing else in the way.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div className="sk-rise-1 lg:col-span-5">
+                <BriefPanel
+                  brief={brief}
+                  errors={errors}
+                  loading={status === "loading"}
+                  onChange={handleChange}
+                  onSubmit={handleSubmit}
+                  topicRef={topicRef}
+                  contextRef={contextRef}
+                  generateRef={generateRef}
+                />
+              </div>
+              <div className="sk-rise-2 lg:col-span-7">
+                <DraftPanel
+                  status={status}
+                  result={result}
+                  meta={meta}
+                  error={error}
+                  copiedKey={copiedKey}
+                  failedKey={failedKey}
+                  onCopy={handleCopy}
+                  onSample={handleSample}
+                  onRegenerate={handleRegenerate}
+                  onRetry={handleRetry}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+
+      <HistorySheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        entries={entries}
+        deleted={deleted}
+        onRestore={handleRestoreEntry}
+        onDelete={(id) => remove(id)}
+        onUndoDelete={undoRemove}
+        onDismissUndo={dismissUndo}
+        onClearAll={clear}
+        returnFocusRef={historyButtonRef}
+      />
+
+      <div aria-live="polite" role="status" className="sr-only">
+        <span key={announcement.id}>{announcement.text}</span>
+      </div>
+    </div>
+  );
+}
